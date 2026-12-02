@@ -342,11 +342,72 @@ pipeline {
 
                         echo "Deploying API Gateway image: ${IMAGE_TAG}"
 
+                        # Deploy API Gateway to ECS
                         ./scripts/deploy-ecs-service.sh \
                             shopsphere-api-gateway \
                             shopsphere-api-gateway \
                             api-gateway \
                             "$IMAGE_URI"
+
+                        # --------------------------------------------------
+                        # Verify ALB target health
+                        # --------------------------------------------------
+
+                        TARGET_GROUP_ARN="arn:aws:elasticloadbalancing:ap-south-1:727876783162:targetgroup/shopsphere-gateway-tg/d3792d9955d3bdef"
+
+                        echo "Checking ALB target health..."
+
+                        ALB_HEALTHY_TARGETS=0
+
+                        for ATTEMPT in $(seq 1 12); do
+                            ALB_HEALTHY_TARGETS="$(aws elbv2 describe-target-health \
+                                --target-group-arn "$TARGET_GROUP_ARN" \
+                                --region ap-south-1 \
+                                --query 'length(TargetHealthDescriptions[?TargetHealth.State==`healthy`])' \
+                                --output text)"
+
+                            echo "Healthy ALB targets: ${ALB_HEALTHY_TARGETS}"
+
+                            if [ "$ALB_HEALTHY_TARGETS" -ge 1 ]; then
+                                echo "ALB target health check PASSED."
+                                break
+                            fi
+
+                            if [ "$ATTEMPT" -eq 12 ]; then
+                                echo "ERROR: No healthy ALB targets after 120 seconds."
+                                exit 1
+                            fi
+
+                            sleep 10
+                        done
+
+                        # --------------------------------------------------
+                        # Verify API Gateway HTTP health endpoint
+                        # --------------------------------------------------
+
+                        HEALTH_URL="http://shopsphere-alb-2103338377.ap-south-1.elb.amazonaws.com/health"
+
+                        echo "Checking API Gateway health endpoint..."
+
+                        for ATTEMPT in $(seq 1 12); do
+                            if RESPONSE="$(curl --fail --silent --show-error "$HEALTH_URL")" &&
+                               echo "$RESPONSE" | jq -e '.success == true and .service == "api-gateway" and .status == "healthy"' >/dev/null; then
+
+                                echo "API Gateway HTTP health check PASSED."
+                                echo "Response: $RESPONSE"
+                                break
+                            fi
+
+                            if [ "$ATTEMPT" -eq 12 ]; then
+                                echo "ERROR: API Gateway health endpoint failed after 120 seconds."
+                                exit 1
+                            fi
+
+                            echo "Waiting for API Gateway health... attempt ${ATTEMPT}/12"
+                            sleep 10
+                        done
+
+                        echo "All deployment health checks PASSED."
                     '''
                 }
             }
