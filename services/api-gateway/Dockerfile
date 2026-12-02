@@ -1,11 +1,16 @@
 FROM node:22-alpine
-RUN npm install --global npm@11.21.3
+
+RUN apk upgrade --no-cache
 
 WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev \
+    && npm cache clean --force \
+    && rm -rf /usr/local/lib/node_modules/npm \
+              /usr/local/bin/npm \
+              /usr/local/bin/npx
 
 COPY src ./src
 
