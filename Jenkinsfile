@@ -319,13 +319,10 @@ pipeline {
             }
         }
 
-        stage('Deploy API Gateway to ECS') {
+        stage('Deploy Auth Service to ECS') {
             when {
-                expression {
-                    params.DEPLOY_TO_ECS == true
-                }
+                expression { params.DEPLOY_TO_ECS == true }
             }
-
             steps {
                 withCredentials([
                     usernamePassword(
@@ -336,26 +333,135 @@ pipeline {
                 ]) {
                     sh '''
                         set -eu
+                        export AWS_DEFAULT_REGION=ap-south-1
 
+                        IMAGE_TAG="$(git rev-parse --short=12 HEAD)-${BUILD_NUMBER}"
+                        IMAGE_URI="727876783162.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-auth-service:${IMAGE_TAG}"
+
+                        ./scripts/deploy-ecs-service.sh \
+                            shopsphere-auth-service \
+                            shopsphere-auth-service \
+                            auth-service \
+                            "$IMAGE_URI"
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy Product Service to ECS') {
+            when {
+                expression { params.DEPLOY_TO_ECS == true }
+            }
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'aws-ecs-jenkins',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID',
+                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+                        export AWS_DEFAULT_REGION=ap-south-1
+
+                        IMAGE_TAG="$(git rev-parse --short=12 HEAD)-${BUILD_NUMBER}"
+                        IMAGE_URI="727876783162.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-product-service:${IMAGE_TAG}"
+
+                        ./scripts/deploy-ecs-service.sh \
+                            shopsphere-product-service \
+                            shopsphere-product-service \
+                            product-service \
+                            "$IMAGE_URI"
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy Order Service to ECS') {
+            when {
+                expression { params.DEPLOY_TO_ECS == true }
+            }
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'aws-ecs-jenkins',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID',
+                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+                        export AWS_DEFAULT_REGION=ap-south-1
+
+                        IMAGE_TAG="$(git rev-parse --short=12 HEAD)-${BUILD_NUMBER}"
+                        IMAGE_URI="727876783162.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-order-service:${IMAGE_TAG}"
+
+                        ./scripts/deploy-ecs-service.sh \
+                            shopsphere-order-service \
+                            shopsphere-order-service \
+                            order-service \
+                            "$IMAGE_URI"
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy Payment Service to ECS') {
+            when {
+                expression { params.DEPLOY_TO_ECS == true }
+            }
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'aws-ecs-jenkins',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID',
+                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+                        export AWS_DEFAULT_REGION=ap-south-1
+
+                        IMAGE_TAG="$(git rev-parse --short=12 HEAD)-${BUILD_NUMBER}"
+                        IMAGE_URI="727876783162.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-payment-service:${IMAGE_TAG}"
+
+                        ./scripts/deploy-ecs-service.sh \
+                            shopsphere-payment-service \
+                            shopsphere-payment-service \
+                            payment-service \
+                            "$IMAGE_URI"
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy API Gateway to ECS') {
+            when {
+                expression {
+                    params.DEPLOY_TO_ECS == true
+                }
+            }
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'aws-ecs-jenkins',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID',
+                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
                         export AWS_DEFAULT_REGION=ap-south-1
 
                         ACCOUNT_ID=727876783162
                         IMAGE_TAG="$(git rev-parse --short=12 HEAD)-${BUILD_NUMBER}"
-
                         IMAGE_URI="${ACCOUNT_ID}.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-api-gateway:${IMAGE_TAG}"
 
-                        echo "Deploying API Gateway image: ${IMAGE_TAG}"
-
-                        # Deploy API Gateway to ECS
                         ./scripts/deploy-ecs-service.sh \
                             shopsphere-api-gateway \
                             shopsphere-api-gateway \
                             api-gateway \
                             "$IMAGE_URI"
-
-                        # --------------------------------------------------
-                        # Verify ALB target health
-                        # --------------------------------------------------
 
                         TARGET_GROUP_ARN="arn:aws:elasticloadbalancing:ap-south-1:727876783162:targetgroup/shopsphere-gateway-tg/d3792d9955d3bdef"
 
@@ -378,24 +484,20 @@ pipeline {
                             fi
 
                             if [ "$ATTEMPT" -eq 12 ]; then
-                                echo "ERROR: No healthy ALB targets after 120 seconds."
+                                echo "ERROR: No healthy ALB targets."
                                 exit 1
                             fi
 
                             sleep 10
                         done
 
-                        # --------------------------------------------------
-                        # Verify API Gateway HTTP health endpoint
-                        # --------------------------------------------------
-
                         HEALTH_URL="http://shopsphere-alb-2103338377.ap-south-1.elb.amazonaws.com/health"
 
-                        echo "Checking API Gateway health endpoint..."
+                        echo "Checking API Gateway HTTP health..."
 
                         for ATTEMPT in $(seq 1 12); do
                             if RESPONSE="$(curl --fail --silent --show-error "$HEALTH_URL")" &&
-                               echo "$RESPONSE" | jq -e '.success == true and .service == "api-gateway" and .status == "healthy"' >/dev/null; then
+                            echo "$RESPONSE" | jq -e '.success == true and .service == "api-gateway" and .status == "healthy"' >/dev/null; then
 
                                 echo "API Gateway HTTP health check PASSED."
                                 echo "Response: $RESPONSE"
@@ -403,15 +505,12 @@ pipeline {
                             fi
 
                             if [ "$ATTEMPT" -eq 12 ]; then
-                                echo "ERROR: API Gateway health endpoint failed after 120 seconds."
+                                echo "ERROR: API Gateway health check failed."
                                 exit 1
                             fi
 
-                            echo "Waiting for API Gateway health... attempt ${ATTEMPT}/12"
                             sleep 10
                         done
-
-                        echo "All deployment health checks PASSED."
                     '''
                 }
             }
