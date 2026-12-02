@@ -29,11 +29,10 @@ if [[ ! "$ECS_SERVICE" =~ ^shopsphere-[a-z0-9-]+$ ]]; then
     exit 1
 fi
 
-if [[ ! "$IMAGE_URI" =~ ^727876783162\.dkr\.ecr\.ap-south-1\.amazonaws\.com/shopsphere-[a-z0-9-]+:[a-f0-9]{12}$ ]]; then
-    echo "ERROR: Image URI must use the ShopSphere ECR repository and a 12-character Git SHA tag."
+if [[ ! "$IMAGE_URI" =~ ^727876783162\.dkr\.ecr\.ap-south-1\.amazonaws\.com/shopsphere-[a-z0-9-]+:[a-f0-9]{12}-[0-9]+$ ]]; then
+    echo "ERROR: Image URI must use a ShopSphere ECR repository and a 12-character Git SHA followed by a Jenkins build number."
     exit 1
 fi
-
 
 # --------------------------------------------------
 # Validate service-to-container mapping

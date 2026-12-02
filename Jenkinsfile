@@ -156,7 +156,7 @@ pipeline {
             steps {
                 script {
                     def imageTag = sh(
-                        script: 'git rev-parse --short=12 HEAD',
+                        script: 'echo "$(git rev-parse --short=12 HEAD)-${BUILD_NUMBER}"',
                         returnStdout: true
                     ).trim()
 
@@ -181,7 +181,7 @@ pipeline {
             steps {
                 script {
                     def imageTag = sh(
-                        script: 'git rev-parse --short=12 HEAD',
+                        script: 'echo "$(git rev-parse --short=12 HEAD)-${BUILD_NUMBER}"',
                         returnStdout: true
                     ).trim()
 
@@ -247,7 +247,9 @@ pipeline {
 
                         ACCOUNT_ID=727876783162
                         REGISTRY="${ACCOUNT_ID}.dkr.ecr.ap-south-1.amazonaws.com"
-                        IMAGE_TAG=$(git rev-parse --short=12 HEAD)
+                        IMAGE_TAG="$(git rev-parse --short=12 HEAD)-${BUILD_NUMBER}"
+
+                        echo "Pushing images with unique tag: ${IMAGE_TAG}"
 
                         echo "Authenticating with AWS ECR..."
 
@@ -264,13 +266,12 @@ pipeline {
 
                         for SERVICE in $SERVICES; do
                             IMAGE="shopsphere-${SERVICE}"
+                            ECR_IMAGE="${REGISTRY}/${IMAGE}:${IMAGE_TAG}"
 
-                            echo "Pushing ${IMAGE}:${IMAGE_TAG}..."
+                            echo "Pushing ${ECR_IMAGE}..."
 
-                            docker tag "${IMAGE}:${IMAGE_TAG}" \
-                                "${REGISTRY}/${IMAGE}:${IMAGE_TAG}"
-
-                            docker push "${REGISTRY}/${IMAGE}:${IMAGE_TAG}"
+                            docker tag "${IMAGE}:${IMAGE_TAG}" "$ECR_IMAGE"
+                            docker push "$ECR_IMAGE"
                         done
 
                         echo "All five images pushed successfully to AWS ECR."
@@ -335,7 +336,7 @@ pipeline {
                         export AWS_DEFAULT_REGION=ap-south-1
 
                         ACCOUNT_ID=727876783162
-                        IMAGE_TAG=$(git rev-parse --short=12 HEAD)
+                        IMAGE_TAG="$(git rev-parse --short=12 HEAD)-${BUILD_NUMBER}"
 
                         IMAGE_URI="${ACCOUNT_ID}.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-api-gateway:${IMAGE_TAG}"
 
