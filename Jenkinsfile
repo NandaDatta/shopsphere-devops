@@ -5,9 +5,13 @@ pipeline {
     parameters {
         booleanParam(
             name: 'DEPLOY_TO_ECS',
-            defaultValue: false,
+            defaultValue: true,
             description: 'Deploy ShopSphere API Gateway to AWS ECS'
         )
+    }
+
+    triggers {
+        pollSCM('H/5 * * * *')
     }
 
     options {

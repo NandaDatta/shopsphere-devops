@@ -17,7 +17,7 @@
      "Sid": "VerifyShopSphereLoadBalancerHealth",
      "Effect": "Allow",
      "Action": "elasticloadbalancing:DescribeTargetHealth",
-     "Resource": "arn:aws:elasticloadbalancing:ap-south-1:727876783162:targetgroup/shopsphere-gateway-tg/d3792d9955d3bdef"
+     "Resource": "*"
     },
     {
       "Sid": "DescribeTaskDefinitions",
