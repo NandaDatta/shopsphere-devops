@@ -10,6 +10,7 @@ RUN apt-get update && \
     gnupg \
     awscli \
     git \
+    jq \
     unzip && \
     install -m 0755 -d /etc/apt/keyrings && \
     curl -fsSL https://download.docker.com/linux/debian/gpg \

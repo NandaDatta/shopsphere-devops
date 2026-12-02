@@ -1,6 +1,15 @@
 pipeline {
     agent any
 
+
+    parameters {
+        booleanParam(
+            name: 'DEPLOY_TO_ECS',
+            defaultValue: false,
+            description: 'Deploy ShopSphere API Gateway to AWS ECS'
+        )
+    }
+
     options {
         timestamps()
         disableConcurrentBuilds()
@@ -300,6 +309,43 @@ pipeline {
                             --output json
 
                         echo "ECS deployment credentials verified."
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy API Gateway to ECS') {
+            when {
+                expression {
+                    params.DEPLOY_TO_ECS == true
+                }
+            }
+
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'aws-ecs-jenkins',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID',
+                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+
+                        export AWS_DEFAULT_REGION=ap-south-1
+
+                        ACCOUNT_ID=727876783162
+                        IMAGE_TAG=$(git rev-parse --short=12 HEAD)
+
+                        IMAGE_URI="${ACCOUNT_ID}.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-api-gateway:${IMAGE_TAG}"
+
+                        echo "Deploying API Gateway image: ${IMAGE_TAG}"
+
+                        ./scripts/deploy-ecs-service.sh \
+                            shopsphere-api-gateway \
+                            shopsphere-api-gateway \
+                            api-gateway \
+                            "$IMAGE_URI"
                     '''
                 }
             }
