@@ -172,10 +172,38 @@ aws ecs update-service \
 
 echo "Waiting for ECS service to become stable..."
 
-aws ecs wait services-stable \
+if aws ecs wait services-stable \
     --cluster "$ECS_CLUSTER" \
     --services "$ECS_SERVICE" \
-    --region "$AWS_REGION"
+    --region "$AWS_REGION"; then
 
-echo "ECS service deployment completed successfully."
+    echo "ECS service deployment completed successfully."
+
+else
+
+    echo "ERROR: ECS deployment failed or timed out."
+    echo "Collecting ECS deployment diagnostics..."
+
+    aws ecs describe-services \
+        --cluster "$ECS_CLUSTER" \
+        --services "$ECS_SERVICE" \
+        --region "$AWS_REGION" \
+        --query 'services[0].{
+            Service:serviceName,
+            Status:status,
+            TaskDefinition:taskDefinition,
+            Deployments:deployments[].{
+                Status:status,
+                RolloutState:rolloutState,
+                Reason:rolloutStateReason,
+                TaskDefinition:taskDefinition
+            },
+            RecentEvents:events[0:10].[createdAt,message]
+        }' \
+        --output json || true
+
+    echo "Check ECS service events and CloudWatch logs."
+    exit 1
+fi
+
 echo "Task definition: $NEW_TASK_DEF_ARN"
