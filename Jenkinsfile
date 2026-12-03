@@ -98,6 +98,9 @@ pipeline {
                     docker exec shopsphere-ci-db \
                         createdb -U shopsphere shopsphere_products_test
 
+                    docker exec shopsphere-ci-db \
+                        createdb -U shopsphere shopsphere_payments_test
+
                     echo "All CI test databases are ready."
                 '''
             }
@@ -138,9 +141,11 @@ pipeline {
 
         stage('Test Payment Service') {
             steps {
-                dir('services/payment-service') {
-                    sh 'npm ci'
-                    sh 'npm test'
+                withEnv(['DB_NAME=shopsphere_payments_test']) {
+                    dir('services/payment-service') {
+                        sh 'npm ci'
+                        sh 'npm test'
+                    }
                 }
             }
         }
