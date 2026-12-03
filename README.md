@@ -175,6 +175,31 @@ Jenkins automates the build, test, security scanning, image publishing, and ECS 
 16. Deploy API Gateway to ECS.
 17. Clean up test resources.
 
+```mermaid
+flowchart TD
+    A[Developer Pushes Code to GitHub]
+    B[Jenkins SCM Polling]
+    C[Checkout Source Code]
+    D[Start Test PostgreSQL]
+    E[Run Service Tests]
+    F[Build Docker Images]
+    G[Trivy Vulnerability Scan]
+    H[Push Images to Amazon ECR]
+    I[Verify ECS Deployment Access]
+    J[Register New ECS Task Definitions]
+    K[Update ECS Services]
+    L[Wait for Deployment Stability]
+    M{Deployment Successful?}
+    N[Deployment Complete]
+    O[Collect ECS Diagnostics]
+    P[ECS Circuit Breaker Rollback]
+
+    A --> B --> C --> D --> E --> F --> G
+    G --> H --> I --> J --> K --> L --> M
+    M -->|Yes| N
+    M -->|No| O --> P
+```
+
 ### Pipeline Features
 
 - Automated application testing.
