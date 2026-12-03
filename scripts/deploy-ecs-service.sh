@@ -41,18 +41,23 @@ fi
 case "${TASK_FAMILY}|${ECS_SERVICE}|${CONTAINER_NAME}" in
     "shopsphere-api-gateway|shopsphere-api-gateway|api-gateway")
         EXPECTED_REPOSITORY="shopsphere-api-gateway"
+        HEALTH_CHECK_PORT=5000
         ;;
     "shopsphere-auth-service|shopsphere-auth-service|auth-service")
         EXPECTED_REPOSITORY="shopsphere-auth-service"
+        HEALTH_CHECK_PORT=5001
         ;;
     "shopsphere-product-service|shopsphere-product-service|product-service")
         EXPECTED_REPOSITORY="shopsphere-product-service"
+        HEALTH_CHECK_PORT=5002
         ;;
     "shopsphere-order-service|shopsphere-order-service|order-service")
         EXPECTED_REPOSITORY="shopsphere-order-service"
+        HEALTH_CHECK_PORT=5003
         ;;
     "shopsphere-payment-service|shopsphere-payment-service|payment-service")
         EXPECTED_REPOSITORY="shopsphere-payment-service"
+        HEALTH_CHECK_PORT=5004
         ;;
     *)
         echo "ERROR: Invalid ShopSphere deployment combination."
@@ -78,6 +83,8 @@ trap cleanup EXIT
 CURRENT_TASK_DEF="$TEMP_DIR/current-task-definition.json"
 NEW_TASK_DEF="$TEMP_DIR/new-task-definition.json"
 
+HEALTH_CHECK_COMMAND="require('http').get('http://127.0.0.1:${HEALTH_CHECK_PORT}/health', (res) => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"
+
 # --------------------------------------------------
 # Retrieve existing task definition
 # --------------------------------------------------
@@ -96,6 +103,7 @@ aws ecs describe-task-definition \
 jq \
     --arg container "$CONTAINER_NAME" \
     --arg image "$IMAGE_URI" \
+    --arg health_command "$HEALTH_CHECK_COMMAND" \
     '
     .taskDefinition
     | del(
@@ -113,7 +121,15 @@ jq \
       else
         .containerDefinitions |= map(
           if .name == $container
-          then .image = $image
+          then
+            .image = $image
+            | .healthCheck = {
+                command: ["CMD", "node", "-e", $health_command],
+                interval: 30,
+                timeout: 5,
+                retries: 3,
+                startPeriod: 10
+              }
           else .
           end
         )

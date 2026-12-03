@@ -963,6 +963,19 @@ resource "aws_ecs_task_definition" "api_gateway" {
       image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/shopsphere-api-gateway:v1.0.0"
       essential = true
 
+      healthCheck = {
+        command = [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:5000/health', (res) => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"
+        ]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 10
+      }
+
       portMappings = [
         {
           containerPort = 5000
@@ -1092,6 +1105,19 @@ resource "aws_ecs_task_definition" "auth_service" {
       image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/shopsphere-auth-service:v1.0.0"
       essential = true
 
+      healthCheck = {
+        command = [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:5001/health', (res) => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"
+        ]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 10
+      }
+
       portMappings = [
         {
           containerPort = 5001
@@ -1183,6 +1209,19 @@ resource "aws_ecs_task_definition" "product_service" {
       image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/shopsphere-product-service:v1.0.0"
       essential = true
 
+      healthCheck = {
+        command = [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:5002/health', (res) => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"
+        ]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 10
+      }
+
       portMappings = [
         {
           containerPort = 5002
@@ -1265,6 +1304,19 @@ resource "aws_ecs_task_definition" "order_service" {
       name      = "order-service"
       image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/shopsphere-order-service:v1.0.0"
       essential = true
+
+      healthCheck = {
+        command = [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:5003/health', (res) => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"
+        ]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 10
+      }
 
       portMappings = [
         {
@@ -1352,6 +1404,19 @@ resource "aws_ecs_task_definition" "payment_service" {
       name      = "payment-service"
       image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/shopsphere-payment-service:v1.0.0"
       essential = true
+
+      healthCheck = {
+        command = [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:5004/health', (res) => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"
+        ]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 10
+      }
 
       portMappings = [
         {
