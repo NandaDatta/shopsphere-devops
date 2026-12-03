@@ -883,9 +883,9 @@ resource "aws_ebs_volume" "postgres_data" {
     Project     = "ShopSphere"
   }
 
-  lifecycle {
-    prevent_destroy = true
-  }
+  # lifecycle {
+  #   prevent_destroy = true
+  # }
 }
 
 # Attach Persistent Database Storage to EC2
