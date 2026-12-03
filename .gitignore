@@ -45,6 +45,10 @@ Thumbs.db
 # Keep Terraform dependency lock file tracked
 !**/.terraform.lock.hcl
 
+# Terraform plan files
+*.tfplan
+**/tfplan
+
 # ==========================================
 # Temporary and Backup Files
 # ==========================================
