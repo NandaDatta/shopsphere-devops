@@ -5,11 +5,17 @@ jest.mock("../src/services/paymentService");
 const paymentService = require("../src/services/paymentService");
 const app = require("../src/app");
 
+const pool = require("../src/config/database");
+
 describe("Payment Service API Tests", () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
     });
+
+afterAll(async () => {
+    await pool.end();
+});
 
     // Health check
     test("GET /health should return healthy status", async () => {
@@ -19,6 +25,39 @@ describe("Payment Service API Tests", () => {
         expect(response.body.status).toBe("healthy");
         expect(response.body.service).toBe("payment-service");
     });
+
+// DATABASE READINESS CHECK
+test("GET /ready should return ready when database is connected", async () => {
+    const response = await request(app).get("/ready");
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toEqual({
+        success: true,
+        service: "payment-service",
+        status: "ready",
+        database: "connected"
+    });
+});
+
+test("GET /ready should return 503 when database is unavailable", async () => {
+    const querySpy = jest
+        .spyOn(pool, "query")
+        .mockRejectedValueOnce(new Error("Database unavailable"));
+
+    const response = await request(app).get("/ready");
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({
+        success: false,
+        service: "payment-service",
+        status: "not_ready",
+        database: "disconnected"
+    });
+
+    querySpy.mockRestore();
+});
+
+
 
     // Create payment
     test("POST /api/payments should create a payment", async () => {

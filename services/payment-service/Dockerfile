@@ -25,5 +25,8 @@ USER node
 # Expose port
 EXPOSE 5004
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["node", "-e", "require('http').get('http://127.0.0.1:5004/health', (res) => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"]
+
 # Start the application
 CMD [ "node", "src/server.js" ]

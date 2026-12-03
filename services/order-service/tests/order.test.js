@@ -77,6 +77,37 @@ describe("Order Service API Tests", () => {
         expect(response.body.status).toBe("healthy");
     });
 
+    // DATABASE READINESS CHECK
+test("GET /ready should return ready when database is connected", async () => {
+    const response = await request(app).get("/ready");
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toEqual({
+        success: true,
+        service: "order-service",
+        status: "ready",
+        database: "connected"
+    });
+});
+
+test("GET /ready should return 503 when database is unavailable", async () => {
+    const querySpy = jest
+        .spyOn(pool, "query")
+        .mockRejectedValueOnce(new Error("Database unavailable"));
+
+    const response = await request(app).get("/ready");
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({
+        success: false,
+        service: "order-service",
+        status: "not_ready",
+        database: "disconnected"
+    });
+
+    querySpy.mockRestore();
+});
+
     test("POST /api/orders should create an order", async () => {
         const response = await request(app)
             .post("/api/orders")

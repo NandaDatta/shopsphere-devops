@@ -53,6 +53,37 @@ describe("Auth Service API Tests", () => {
 
     });
 
+    // Readiness check
+test("GET /ready should return ready when database is connected", async () => {
+
+    const response = await request(app)
+        .get("/ready");
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.status).toBe("ready");
+    expect(response.body.database).toBe("connected");
+
+});
+
+test("GET /ready should return 503 when database is unavailable", async () => {
+
+    const querySpy = jest.spyOn(pool, "query")
+        .mockRejectedValueOnce(new Error("Database unavailable"));
+
+    try {
+        const response = await request(app)
+            .get("/ready");
+
+        expect(response.statusCode).toBe(503);
+        expect(response.body.status).toBe("not_ready");
+        expect(response.body.database).toBe("disconnected");
+
+    } finally {
+        querySpy.mockRestore();
+    }
+
+});
+
     // Registration
     test("POST /register should create a user", async () => {
 

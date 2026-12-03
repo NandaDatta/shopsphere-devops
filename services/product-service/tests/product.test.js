@@ -57,6 +57,40 @@ describe("Product Service API Tests", () => {
 
     });
 
+    // DATABASE READINESS CHECK
+    test("GET /ready should return ready when database is connected", async () => {
+
+        const response = await request(app).get("/ready");
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({
+            success: true,
+            service: "product-service",
+            status: "ready",
+            database: "connected"
+        });
+
+    });
+
+    test("GET /ready should return 503 when database is unavailable", async () => {
+
+        const querySpy = jest
+            .spyOn(pool, "query")
+            .mockRejectedValueOnce(new Error("Database unavailable"));
+
+        const response = await request(app).get("/ready");
+
+        expect(response.statusCode).toBe(503);
+        expect(response.body).toEqual({
+            success: false,
+            service: "product-service",
+            status: "not_ready",
+            database: "disconnected"
+        });
+
+        querySpy.mockRestore();
+
+    });
 
     // CREATE PRODUCT
     test("POST /api/products should create a product", async () => {
